@@ -564,134 +564,177 @@ function buildLeaderCardHtml(member, index, cardProps) {
     `;
 }
 
-function buildDeckSlideHtml(member, originalIndex, cardProps) {
+function buildPortraitSlideHtml(member, originalIndex, cardProps, isRtlDeck) {
     const shadowColor = hexToRgb(member.hex);
     const propIcon = cardProps[originalIndex % cardProps.length];
     const roleTag = member.role
-        ? `<div class="absolute top-3 left-3 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-md z-20"><i class="fa-solid fa-crown text-amber-300 mr-1"></i>${member.role}</div>`
+        ? `<div class="absolute top-2.5 left-2.5 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-[11px] font-bold px-2 py-0.5 rounded shadow z-20"><i class="fa-solid fa-crown text-amber-300 mr-1"></i>${member.role}</div>`
         : '';
 
     return `
-        <div class="swiper-slide" dir="ltr" data-member-index="${originalIndex}">
-            <div class="kr-deck-card glass-panel" style="--card-rgb: ${shadowColor};">
-                <div class="kr-deck-avatar-wrap">
-                    <img src="${member.avatar}" alt="${member.name}" loading="lazy" decoding="async" draggable="false">
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#020b16] via-transparent to-transparent pointer-events-none"></div>
-                    ${roleTag}
-                    <div class="absolute top-2.5 right-3 flex items-center gap-1.5 text-base pointer-events-none">
-                        <span>🔔</span>
-                        <span>${propIcon}</span>
-                    </div>
-                </div>
-                <div class="kr-deck-body text-left">
-                    <div>
-                        <h3 class="text-xl md:text-2xl font-gaming font-bold uppercase tracking-wider truncate"
-                            style="color: ${member.hex}; text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 12px ${member.hex};">
-                            ${member.name}
-                        </h3>
-                        <p class="text-cyan-300 font-mono text-xs md:text-sm tracking-widest mt-1 border-b border-cyan-400/30 inline-block pb-0.5">
-                            ❄️ UID: ${member.id}
-                        </p>
-                        <p class="text-gray-200 text-sm mt-2 line-clamp-2 italic">"${member.desc}"</p>
-                    </div>
-                    <div class="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-cyan-300 font-bold tracking-wider">
-                        <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-crosshairs"></i> XEM HỒ SƠ</span>
-                        <span>🎄</span>
-                    </div>
+        <div class="swiper-slide"${isRtlDeck ? ' dir="ltr"' : ''} data-member-index="${originalIndex}">
+            <div class="kr-portrait-card" style="--card-rgb: ${shadowColor};">
+                <img src="${member.avatar}" alt="${member.name}" loading="lazy" decoding="async" draggable="false">
+                <div class="kr-portrait-scrim"></div>
+                ${roleTag}
+                <div class="absolute top-2 right-2.5 text-sm opacity-90 pointer-events-none">${propIcon}</div>
+                <div class="kr-portrait-caption">
+                    <div class="kr-portrait-name" style="color: ${member.hex}; text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 10px ${member.hex};">${member.name}</div>
                 </div>
             </div>
         </div>
     `;
 }
 
+function buildActiveInfoPanelHtml(member, originalIndex, panelId, cardProps) {
+    const propIcon = cardProps[originalIndex % cardProps.length];
+    const roleBadge = member.role
+        ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 text-white uppercase tracking-wider"><i class="fa-solid fa-crown text-amber-300"></i> ${member.role}</span>`
+        : '';
+
+    return `
+        <div id="${panelId}" class="kr-active-info-panel glass-panel group" data-active-index="${originalIndex}" onclick="startMemberLoad(parseInt(this.dataset.activeIndex, 10))">
+            <div class="kr-active-info-bar" style="background: linear-gradient(to bottom, transparent, ${member.hex}, transparent);"></div>
+            <div class="absolute top-2.5 right-3.5 flex items-center gap-1.5 text-base opacity-80 pointer-events-none">
+                <span>🔔</span>
+                <span>🧊</span>
+                <span class="kr-info-prop">${propIcon}</span>
+            </div>
+            <div class="kr-info-inner space-y-1.5 relative z-10 pr-16">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="kr-info-name text-2xl md:text-3xl font-gaming font-bold uppercase tracking-wider"
+                        style="color: ${member.hex}; text-shadow: 2px 2px 4px rgba(0,0,0,0.95), 0 0 14px ${member.hex};">
+                        ${member.name}
+                    </h3>
+                    <span class="kr-info-role">${roleBadge}</span>
+                </div>
+                <p class="kr-info-uid text-cyan-300 font-mono text-sm md:text-base tracking-widest border-b border-cyan-400/30 inline-block pb-0.5">
+                    ❄️ UID: ${member.id}
+                </p>
+                <p class="kr-info-desc text-gray-100 text-sm md:text-base mt-2 line-clamp-2 italic">"${member.desc}"</p>
+                <div class="pt-2 text-cyan-300 font-bold text-xs md:text-sm flex items-center gap-2">
+                    <span>🎄</span>
+                    <i class="fa-solid fa-crosshairs"></i>
+                    <span>CHẠM ĐỂ XEM HỒ SƠ CHI TIẾT</span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function updateGroupInfoPanel(panelId, memberIndex) {
+    const panel = document.getElementById(panelId);
+    const member = members[memberIndex];
+    if (!panel || !member) return;
+    if (parseInt(panel.dataset.activeIndex, 10) === memberIndex) return;
+
+    const cardProps = ['🎄', '⛄', '🧊', '🔔', '❄️', '🎄'];
+    panel.dataset.activeIndex = String(memberIndex);
+
+    const bar = panel.querySelector('.kr-active-info-bar');
+    if (bar) {
+        bar.style.background = `linear-gradient(to bottom, transparent, ${member.hex}, transparent)`;
+    }
+
+    const propEl = panel.querySelector('.kr-info-prop');
+    if (propEl) propEl.textContent = cardProps[memberIndex % cardProps.length];
+
+    const nameEl = panel.querySelector('.kr-info-name');
+    if (nameEl) {
+        nameEl.textContent = member.name;
+        nameEl.style.color = member.hex;
+        nameEl.style.textShadow = `2px 2px 4px rgba(0,0,0,0.95), 0 0 14px ${member.hex}`;
+    }
+
+    const roleEl = panel.querySelector('.kr-info-role');
+    if (roleEl) {
+        roleEl.innerHTML = member.role
+            ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 text-white uppercase tracking-wider"><i class="fa-solid fa-crown text-amber-300"></i> ${member.role}</span>`
+            : '';
+    }
+
+    const uidEl = panel.querySelector('.kr-info-uid');
+    if (uidEl) uidEl.textContent = `❄️ UID: ${member.id}`;
+
+    const descEl = panel.querySelector('.kr-info-desc');
+    if (descEl) descEl.textContent = `"${member.desc}"`;
+
+    const inner = panel.querySelector('.kr-info-inner');
+    if (inner) {
+        inner.classList.remove('kr-info-swap');
+        void inner.offsetWidth;
+        inner.classList.add('kr-info-swap');
+    }
+}
+
 function buildCardsDeckSectionHtml(groupEntries, groupNumber, cardProps) {
+    const panelId = `kr-info-panel-${groupNumber}`;
     const slidesSource = (groupEntries.length >= 2 && groupEntries.length < 4)
         ? groupEntries.concat(groupEntries)
         : groupEntries;
     const slidesHtml = slidesSource
-        .map(entry => buildDeckSlideHtml(entry.member, entry.index, cardProps))
+        .map(entry => buildPortraitSlideHtml(entry.member, entry.index, cardProps, true))
         .join('');
+    const first = groupEntries[0];
 
     return `
         <section class="kr-layout-section reveal-on-scroll" data-layout="cards">
             <div class="kr-cards-stage">
-                <div class="swiper kr-cards-swiper" dir="rtl" data-slide-count="${slidesSource.length}" data-group="${groupNumber}">
+                <div class="swiper kr-cards-swiper" dir="rtl" data-slide-count="${slidesSource.length}" data-panel-id="${panelId}">
                     <div class="swiper-wrapper">
                         ${slidesHtml}
                     </div>
                 </div>
-                <div class="kr-cards-hint font-mono">
+                <div class="kr-swipe-hint font-mono">
                     <i class="fa-solid fa-hand-pointer text-cyan-400"></i>
-                    <span>Vuốt / kéo lá bài trên cùng để lật tiếp • Chạm để xem hồ sơ</span>
+                    <span>Vuốt / kéo lá bài trên cùng để lật tiếp</span>
                 </div>
             </div>
+            ${buildActiveInfoPanelHtml(first.member, first.index, panelId, cardProps)}
         </section>
     `;
 }
 
-function buildMarqueeCardHtml(member, originalIndex, cardProps) {
-    const shadowColor = hexToRgb(member.hex);
-    const propIcon = cardProps[originalIndex % cardProps.length];
-    const roleTag = member.role
-        ? `<div class="absolute top-3 left-3 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-md z-20"><i class="fa-solid fa-crown text-amber-300 mr-1"></i>${member.role}</div>`
-        : '';
-
-    return `
-        <div class="kr-marquee-card glass-panel group" onclick="startMemberLoad(${originalIndex})" style="--card-rgb: ${shadowColor};">
-            <div class="kr-marquee-avatar-wrap">
-                <img src="${member.avatar}" alt="${member.name}" loading="lazy" decoding="async" draggable="false">
-                <div class="absolute inset-0 bg-gradient-to-t from-[#020b16] via-transparent to-transparent pointer-events-none"></div>
-                ${roleTag}
-                <div class="absolute top-2.5 right-3 flex items-center gap-1.5 text-base pointer-events-none">
-                    <span>🧊</span>
-                    <span>${propIcon}</span>
-                </div>
-            </div>
-            <div class="kr-marquee-body text-left">
-                <div>
-                    <h3 class="text-lg md:text-xl font-gaming font-bold uppercase tracking-wider truncate"
-                        style="color: ${member.hex}; text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 12px ${member.hex};">
-                        ${member.name}
-                    </h3>
-                    <p class="text-cyan-300 font-mono text-xs md:text-sm tracking-widest mt-1 border-b border-cyan-400/30 inline-block pb-0.5">
-                        ❄️ UID: ${member.id}
-                    </p>
-                    <p class="text-gray-200 text-sm mt-2 line-clamp-2 italic">"${member.desc}"</p>
-                </div>
-                <div class="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-cyan-300 font-bold tracking-wider">
-                    <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-crosshairs"></i> XEM HỒ SƠ</span>
-                    <span>⛄</span>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-function buildInfiniteScrollSectionHtml(groupEntries, cardProps) {
-    const displayEntries = [];
-    if (groupEntries.length > 0) {
-        while (displayEntries.length < 5) {
-            displayEntries.push(...groupEntries);
+function buildHorizontalSwipeSectionHtml(groupEntries, groupNumber, cardProps) {
+    const panelId = `kr-info-panel-${groupNumber}`;
+    // Đảm bảo đủ slide để loop mượt mà không bị hở khoảng trống trên màn hình lớn
+    let slidesSource = groupEntries.slice();
+    if (slidesSource.length > 0) {
+        while (slidesSource.length < 10) {
+            slidesSource = slidesSource.concat(groupEntries);
         }
     }
-    const cardsHtml = displayEntries
-        .map(entry => buildMarqueeCardHtml(entry.member, entry.index, cardProps))
+    const slidesHtml = slidesSource
+        .map(entry => buildPortraitSlideHtml(entry.member, entry.index, cardProps, false))
         .join('');
+    const first = groupEntries[0];
 
     return `
-        <section class="kr-layout-section reveal-on-scroll" data-layout="infinite-scroll">
-            <div class="kr-marquee-section">
-                <div class="kr-marquee-track">
-                    <div class="kr-marquee-group">
-                        ${cardsHtml}
-                    </div>
-                    <div class="kr-marquee-group" aria-hidden="true">
-                        ${cardsHtml}
+        <section class="kr-layout-section reveal-on-scroll" data-layout="horizontal-infinite">
+            <div class="kr-hscroll-stage">
+                <div class="swiper kr-hscroll-swiper" data-slide-count="${slidesSource.length}" data-panel-id="${panelId}">
+                    <div class="swiper-wrapper flex flex-row">
+                        ${slidesHtml}
                     </div>
                 </div>
             </div>
+            <div class="kr-swipe-hint font-mono">
+                <i class="fa-solid fa-arrows-left-right text-cyan-400"></i>
+                <span>Vuốt ngang vô tận để xem thành viên</span>
+            </div>
+            ${buildActiveInfoPanelHtml(first.member, first.index, panelId, cardProps)}
         </section>
     `;
+}
+
+function syncSwiperActivePanel(swiper, panelId) {
+    if (!swiper || !panelId) return;
+    const activeSlide = swiper.slides && swiper.slides[swiper.activeIndex];
+    if (!activeSlide) return;
+    const memberIdx = parseInt(activeSlide.dataset.memberIndex, 10);
+    if (!Number.isNaN(memberIdx)) {
+        updateGroupInfoPanel(panelId, memberIdx);
+    }
 }
 
 function initMemberCardSwipers() {
@@ -700,45 +743,92 @@ function initMemberCardSwipers() {
     });
     activeMemberSwipers = [];
 
-    if (typeof Swiper !== 'undefined') {
-        document.querySelectorAll('.kr-cards-swiper').forEach(swiperEl => {
-            const slideCount = parseInt(swiperEl.dataset.slideCount || '0', 10);
-            const sw = new Swiper(swiperEl, {
-                effect: 'cards',
-                grabCursor: true,
-                loop: slideCount >= 2,
-                speed: 450,
-                simulateTouch: true,
-                threshold: 6,
-                cardsEffect: {
-                    perSlideOffset: 10,
-                    perSlideRotate: 3.5,
-                    rotate: true,
-                    slideShadows: false
+    if (typeof Swiper === 'undefined') return;
+
+    // 1. Khởi tạo các nhóm Cards Effect (xếp chồng xòe nhẹ sang trái, loop vô hạn)
+    document.querySelectorAll('.kr-cards-swiper').forEach(swiperEl => {
+        const slideCount = parseInt(swiperEl.dataset.slideCount || '0', 10);
+        const panelId = swiperEl.dataset.panelId;
+        const sw = new Swiper(swiperEl, {
+            effect: 'cards',
+            grabCursor: true,
+            loop: slideCount >= 2,
+            speed: 380,
+            simulateTouch: true,
+            threshold: 6,
+            cardsEffect: {
+                perSlideOffset: 9,
+                perSlideRotate: 3,
+                rotate: true,
+                slideShadows: false
+            },
+            on: {
+                init(swiper) {
+                    syncSwiperActivePanel(swiper, panelId);
                 },
-                on: {
-                    click(swiper) {
-                        const slide = swiper.clickedSlide;
-                        if (!slide) return;
-                        if (!slide.classList.contains('swiper-slide-active')) {
-                            swiper.slideNext();
-                            return;
-                        }
-                        const memberIdx = parseInt(slide.dataset.memberIndex, 10);
-                        if (!Number.isNaN(memberIdx)) {
-                            startMemberLoad(memberIdx);
-                        }
+                slideChange(swiper) {
+                    syncSwiperActivePanel(swiper, panelId);
+                },
+                click(swiper) {
+                    const slide = swiper.clickedSlide;
+                    if (!slide) return;
+                    if (!slide.classList.contains('swiper-slide-active')) {
+                        swiper.slideNext();
+                        return;
+                    }
+                    const memberIdx = parseInt(slide.dataset.memberIndex, 10);
+                    if (!Number.isNaN(memberIdx)) {
+                        startMemberLoad(memberIdx);
                     }
                 }
-            });
-            activeMemberSwipers.push(sw);
+            }
         });
-    }
+        activeMemberSwipers.push(sw);
+    });
 
-    document.querySelectorAll('.kr-marquee-section').forEach(section => {
-        section.addEventListener('touchstart', () => section.classList.add('is-paused'), { passive: true });
-        section.addEventListener('touchend', () => section.classList.remove('is-paused'), { passive: true });
-        section.addEventListener('touchcancel', () => section.classList.remove('is-paused'), { passive: true });
+    // 2. Khởi tạo các nhóm Vuốt ngang vô tận (loop: true, centeredSlides, tự chạy nhẹ + vuốt tay mượt)
+    document.querySelectorAll('.kr-hscroll-swiper').forEach(swiperEl => {
+        const slideCount = parseInt(swiperEl.dataset.slideCount || '0', 10);
+        const panelId = swiperEl.dataset.panelId;
+        const sw = new Swiper(swiperEl, {
+            slidesPerView: 'auto',
+            centeredSlides: true,
+            spaceBetween: 18,
+            loop: slideCount >= 3,
+            grabCursor: true,
+            speed: 500,
+            simulateTouch: true,
+            threshold: 6,
+            autoplay: {
+                delay: 3200,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true
+            },
+            on: {
+                init(swiper) {
+                    syncSwiperActivePanel(swiper, panelId);
+                },
+                slideChange(swiper) {
+                    syncSwiperActivePanel(swiper, panelId);
+                },
+                click(swiper) {
+                    const slide = swiper.clickedSlide;
+                    if (!slide) return;
+                    if (!slide.classList.contains('swiper-slide-active')) {
+                        const clickedIdx = swiper.clickedIndex;
+                        if (typeof clickedIdx === 'number' && !Number.isNaN(clickedIdx)) {
+                            swiper.slideTo(clickedIdx);
+                        }
+                        return;
+                    }
+                    const memberIdx = parseInt(slide.dataset.memberIndex, 10);
+                    if (!Number.isNaN(memberIdx)) {
+                        startMemberLoad(memberIdx);
+                    }
+                }
+            }
+        });
+        activeMemberSwipers.push(sw);
     });
 }
 
@@ -756,7 +846,7 @@ function renderMembers() {
     // 1. Chủ clan đứng một mình giữ nguyên bố cục gốc
     html += buildLeaderCardHtml(members[0], 0, cardProps);
 
-    // 2. Các thành viên còn lại: chia từng nhóm 5 người, xen kẽ Cards Effect <-> Cuộn ngang vô tận
+    // 2. Các thành viên còn lại: chia từng nhóm 5 người, xen kẽ Cards Effect <-> Vuốt ngang vô tận
     const remaining = members.slice(1).map((member, offset) => ({
         member,
         index: offset + 1
@@ -769,7 +859,7 @@ function renderMembers() {
         if (groupNumber % 2 === 0) {
             html += buildCardsDeckSectionHtml(chunk, groupNumber + 1, cardProps);
         } else {
-            html += buildInfiniteScrollSectionHtml(chunk, cardProps);
+            html += buildHorizontalSwipeSectionHtml(chunk, groupNumber + 1, cardProps);
         }
         groupNumber++;
     }
