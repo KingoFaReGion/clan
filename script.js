@@ -494,24 +494,20 @@ function cancelMemberLoad() {
     if (loader) loader.classList.add('hidden');
 }
 
-function renderMembers() {
-    const container = document.getElementById('members-container');
-    if (!container) return;
-    let html = '';
-    const cardProps = ['🎄', '⛄', '🧊', '🔔', '❄️', '🎄'];
+let activeMemberSwipers = [];
 
-    members.forEach((member, index) => {
-        const isEven = index % 2 === 0;
-        const flexClasses = isEven ? 'md:flex-row' : 'md:flex-row-reverse';
-        const marginContent = isEven ? 'md:pl-16' : 'md:pr-16';
-        const textDetail = isEven ? 'text-left' : 'md:text-right text-left';
-        const shadowColor = hexToRgb(member.hex);
-        const propIcon = cardProps[index % cardProps.length];
-        const crown = member.role
-            ? `<div class="absolute -top-4 -left-4 bg-gradient-to-r from-cyan-500 via-sky-500 to-emerald-500 text-white border border-cyan-200 font-bold px-3 py-1 rounded-lg shadow-[0_0_15px_rgba(0,229,255,0.8)] z-20 animate-bounce">🎄 <i class="fa-solid fa-crown text-amber-300"></i> ${member.role}</div>`
-            : '';
+function buildLeaderCardHtml(member, index, cardProps) {
+    const isEven = true;
+    const flexClasses = 'md:flex-row';
+    const marginContent = 'md:pl-16';
+    const textDetail = 'text-left';
+    const shadowColor = hexToRgb(member.hex);
+    const propIcon = cardProps[index % cardProps.length];
+    const crown = member.role
+        ? `<div class="absolute -top-4 -left-4 bg-gradient-to-r from-cyan-500 via-sky-500 to-emerald-500 text-white border border-cyan-200 font-bold px-3 py-1 rounded-lg shadow-[0_0_15px_rgba(0,229,255,0.8)] z-20 animate-bounce">🎄 <i class="fa-solid fa-crown text-amber-300"></i> ${member.role}</div>`
+        : '';
 
-        html += `
+    return `
         <div class="member-card reveal-on-scroll flex flex-col ${flexClasses} items-center group relative p-4" onclick="startMemberLoad(${index})" style="--shadow-color: ${shadowColor}; cursor: crosshair;">
             <div class="w-full max-w-[280px] md:max-w-[320px] shrink-0 z-20 transition-transform duration-500 group-hover:-translate-y-2 relative tilt-effect">
                 <div class="absolute -top-5 -right-4 z-30 text-3xl animate-pumpkin pointer-events-none">⛄</div>
@@ -565,11 +561,223 @@ function renderMembers() {
                 </div>
             </div>
         </div>
-        `;
+    `;
+}
+
+function buildDeckSlideHtml(member, originalIndex, cardProps) {
+    const shadowColor = hexToRgb(member.hex);
+    const propIcon = cardProps[originalIndex % cardProps.length];
+    const roleTag = member.role
+        ? `<div class="absolute top-3 left-3 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-md z-20"><i class="fa-solid fa-crown text-amber-300 mr-1"></i>${member.role}</div>`
+        : '';
+
+    return `
+        <div class="swiper-slide" dir="ltr" data-member-index="${originalIndex}">
+            <div class="kr-deck-card glass-panel" style="--card-rgb: ${shadowColor};">
+                <div class="kr-deck-avatar-wrap">
+                    <img src="${member.avatar}" alt="${member.name}" loading="lazy" decoding="async" draggable="false">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#020b16] via-transparent to-transparent pointer-events-none"></div>
+                    ${roleTag}
+                    <div class="absolute top-2.5 right-3 flex items-center gap-1.5 text-base pointer-events-none">
+                        <span>🔔</span>
+                        <span>${propIcon}</span>
+                    </div>
+                </div>
+                <div class="kr-deck-body text-left">
+                    <div>
+                        <h3 class="text-xl md:text-2xl font-gaming font-bold uppercase tracking-wider truncate"
+                            style="color: ${member.hex}; text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 12px ${member.hex};">
+                            ${member.name}
+                        </h3>
+                        <p class="text-cyan-300 font-mono text-xs md:text-sm tracking-widest mt-1 border-b border-cyan-400/30 inline-block pb-0.5">
+                            ❄️ UID: ${member.id}
+                        </p>
+                        <p class="text-gray-200 text-sm mt-2 line-clamp-2 italic">"${member.desc}"</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-cyan-300 font-bold tracking-wider">
+                        <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-crosshairs"></i> XEM HỒ SƠ</span>
+                        <span>🎄</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function buildCardsDeckSectionHtml(groupEntries, groupNumber, cardProps) {
+    const slidesSource = (groupEntries.length >= 2 && groupEntries.length < 4)
+        ? groupEntries.concat(groupEntries)
+        : groupEntries;
+    const slidesHtml = slidesSource
+        .map(entry => buildDeckSlideHtml(entry.member, entry.index, cardProps))
+        .join('');
+
+    return `
+        <section class="kr-layout-section reveal-on-scroll" data-layout="cards">
+            <div class="kr-cards-stage">
+                <div class="swiper kr-cards-swiper" dir="rtl" data-slide-count="${slidesSource.length}" data-group="${groupNumber}">
+                    <div class="swiper-wrapper">
+                        ${slidesHtml}
+                    </div>
+                </div>
+                <div class="kr-cards-hint font-mono">
+                    <i class="fa-solid fa-hand-pointer text-cyan-400"></i>
+                    <span>Vuốt / kéo lá bài trên cùng để lật tiếp • Chạm để xem hồ sơ</span>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function buildMarqueeCardHtml(member, originalIndex, cardProps) {
+    const shadowColor = hexToRgb(member.hex);
+    const propIcon = cardProps[originalIndex % cardProps.length];
+    const roleTag = member.role
+        ? `<div class="absolute top-3 left-3 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-xs font-bold px-2.5 py-1 rounded-md shadow-md z-20"><i class="fa-solid fa-crown text-amber-300 mr-1"></i>${member.role}</div>`
+        : '';
+
+    return `
+        <div class="kr-marquee-card glass-panel group" onclick="startMemberLoad(${originalIndex})" style="--card-rgb: ${shadowColor};">
+            <div class="kr-marquee-avatar-wrap">
+                <img src="${member.avatar}" alt="${member.name}" loading="lazy" decoding="async" draggable="false">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#020b16] via-transparent to-transparent pointer-events-none"></div>
+                ${roleTag}
+                <div class="absolute top-2.5 right-3 flex items-center gap-1.5 text-base pointer-events-none">
+                    <span>🧊</span>
+                    <span>${propIcon}</span>
+                </div>
+            </div>
+            <div class="kr-marquee-body text-left">
+                <div>
+                    <h3 class="text-lg md:text-xl font-gaming font-bold uppercase tracking-wider truncate"
+                        style="color: ${member.hex}; text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 12px ${member.hex};">
+                        ${member.name}
+                    </h3>
+                    <p class="text-cyan-300 font-mono text-xs md:text-sm tracking-widest mt-1 border-b border-cyan-400/30 inline-block pb-0.5">
+                        ❄️ UID: ${member.id}
+                    </p>
+                    <p class="text-gray-200 text-sm mt-2 line-clamp-2 italic">"${member.desc}"</p>
+                </div>
+                <div class="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-cyan-300 font-bold tracking-wider">
+                    <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-crosshairs"></i> XEM HỒ SƠ</span>
+                    <span>⛄</span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function buildInfiniteScrollSectionHtml(groupEntries, cardProps) {
+    const displayEntries = [];
+    if (groupEntries.length > 0) {
+        while (displayEntries.length < 5) {
+            displayEntries.push(...groupEntries);
+        }
+    }
+    const cardsHtml = displayEntries
+        .map(entry => buildMarqueeCardHtml(entry.member, entry.index, cardProps))
+        .join('');
+
+    return `
+        <section class="kr-layout-section reveal-on-scroll" data-layout="infinite-scroll">
+            <div class="kr-marquee-section">
+                <div class="kr-marquee-track">
+                    <div class="kr-marquee-group">
+                        ${cardsHtml}
+                    </div>
+                    <div class="kr-marquee-group" aria-hidden="true">
+                        ${cardsHtml}
+                    </div>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function initMemberCardSwipers() {
+    activeMemberSwipers.forEach(sw => {
+        try { sw.destroy(true, true); } catch (e) {}
     });
+    activeMemberSwipers = [];
+
+    if (typeof Swiper !== 'undefined') {
+        document.querySelectorAll('.kr-cards-swiper').forEach(swiperEl => {
+            const slideCount = parseInt(swiperEl.dataset.slideCount || '0', 10);
+            const sw = new Swiper(swiperEl, {
+                effect: 'cards',
+                grabCursor: true,
+                loop: slideCount >= 2,
+                speed: 450,
+                simulateTouch: true,
+                threshold: 6,
+                cardsEffect: {
+                    perSlideOffset: 10,
+                    perSlideRotate: 3.5,
+                    rotate: true,
+                    slideShadows: false
+                },
+                on: {
+                    click(swiper) {
+                        const slide = swiper.clickedSlide;
+                        if (!slide) return;
+                        if (!slide.classList.contains('swiper-slide-active')) {
+                            swiper.slideNext();
+                            return;
+                        }
+                        const memberIdx = parseInt(slide.dataset.memberIndex, 10);
+                        if (!Number.isNaN(memberIdx)) {
+                            startMemberLoad(memberIdx);
+                        }
+                    }
+                }
+            });
+            activeMemberSwipers.push(sw);
+        });
+    }
+
+    document.querySelectorAll('.kr-marquee-section').forEach(section => {
+        section.addEventListener('touchstart', () => section.classList.add('is-paused'), { passive: true });
+        section.addEventListener('touchend', () => section.classList.remove('is-paused'), { passive: true });
+        section.addEventListener('touchcancel', () => section.classList.remove('is-paused'), { passive: true });
+    });
+}
+
+function renderMembers() {
+    const container = document.getElementById('members-container');
+    if (!container) return;
+    if (!members || members.length === 0) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const cardProps = ['🎄', '⛄', '🧊', '🔔', '❄️', '🎄'];
+    let html = '';
+
+    // 1. Chủ clan đứng một mình giữ nguyên bố cục gốc
+    html += buildLeaderCardHtml(members[0], 0, cardProps);
+
+    // 2. Các thành viên còn lại: chia từng nhóm 5 người, xen kẽ Cards Effect <-> Cuộn ngang vô tận
+    const remaining = members.slice(1).map((member, offset) => ({
+        member,
+        index: offset + 1
+    }));
+
+    const GROUP_SIZE = 5;
+    let groupNumber = 0;
+    for (let i = 0; i < remaining.length; i += GROUP_SIZE) {
+        const chunk = remaining.slice(i, i + GROUP_SIZE);
+        if (groupNumber % 2 === 0) {
+            html += buildCardsDeckSectionHtml(chunk, groupNumber + 1, cardProps);
+        } else {
+            html += buildInfiniteScrollSectionHtml(chunk, cardProps);
+        }
+        groupNumber++;
+    }
+
     container.innerHTML = html;
     initScrollObserver();
     init3DTilt();
+    initMemberCardSwipers();
 }
 
 let ambientLoopStarted = false;
