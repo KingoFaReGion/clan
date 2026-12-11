@@ -84,6 +84,7 @@ function initCandyPool() {
 }
 
 function handleInteraction(e) {
+    if (e && e.target && e.target.closest && e.target.closest('.swiper')) return;
     const now = performance.now();
     if (now - lastPointerTime < 115) return;
     let x = e.clientX;
@@ -221,7 +222,7 @@ function initWinterSkyEntities() {
     skyEntities.length = 0;
 
     const propKeys = ['pineTree', 'snowman', 'iceCube', 'bell', 'candyCane', 'snowflake', 'bell', 'candyCane'];
-    const totalEntities = isMobileDevice ? 7 : 12;
+    const totalEntities = isMobileDevice ? 4 : 12;
 
     for (let i = 0; i < totalEntities; i++) {
         const el = document.createElement('div');
@@ -495,6 +496,19 @@ function cancelMemberLoad() {
 }
 
 let activeMemberSwipers = [];
+let krIsSwiping = false;
+let krSwipeEndTimer = null;
+
+function setKrSwiping(active) {
+    clearTimeout(krSwipeEndTimer);
+    if (active) {
+        krIsSwiping = true;
+    } else {
+        krSwipeEndTimer = setTimeout(() => {
+            krIsSwiping = false;
+        }, 180);
+    }
+}
 
 function buildLeaderCardHtml(member, index, cardProps) {
     const isEven = true;
@@ -600,19 +614,19 @@ function buildActiveInfoPanelHtml(member, originalIndex, panelId, cardProps) {
                 <span>🧊</span>
                 <span class="kr-info-prop">${propIcon}</span>
             </div>
-            <div class="kr-info-inner space-y-1.5 relative z-10 pr-16">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="kr-info-name text-2xl md:text-3xl font-gaming font-bold uppercase tracking-wider"
+            <div class="kr-info-inner space-y-1.5 relative z-10 pr-14">
+                <div class="flex items-center gap-2 min-w-0">
+                    <h3 class="kr-info-name text-xl md:text-3xl font-gaming font-bold uppercase tracking-wider"
                         style="color: ${member.hex}; text-shadow: 2px 2px 4px rgba(0,0,0,0.95), 0 0 14px ${member.hex};">
                         ${member.name}
                     </h3>
-                    <span class="kr-info-role">${roleBadge}</span>
+                    <span class="kr-info-role shrink-0">${roleBadge}</span>
                 </div>
                 <p class="kr-info-uid text-cyan-300 font-mono text-sm md:text-base tracking-widest border-b border-cyan-400/30 inline-block pb-0.5">
                     ❄️ UID: ${member.id}
                 </p>
-                <p class="kr-info-desc text-gray-100 text-sm md:text-base mt-2 line-clamp-2 italic">"${member.desc}"</p>
-                <div class="pt-2 text-cyan-300 font-bold text-xs md:text-sm flex items-center gap-2">
+                <p class="kr-info-desc text-gray-100 text-sm md:text-base mt-1.5 line-clamp-2 italic">"${member.desc}"</p>
+                <div class="pt-1.5 text-cyan-300 font-bold text-xs md:text-sm flex items-center gap-2">
                     <span>🎄</span>
                     <i class="fa-solid fa-crosshairs"></i>
                     <span>CHẠM ĐỂ XEM HỒ SƠ CHI TIẾT</span>
@@ -631,47 +645,46 @@ function updateGroupInfoPanel(panelId, memberIndex) {
     const cardProps = ['🎄', '⛄', '🧊', '🔔', '❄️', '🎄'];
     panel.dataset.activeIndex = String(memberIndex);
 
-    const bar = panel.querySelector('.kr-active-info-bar');
-    if (bar) {
-        bar.style.background = `linear-gradient(to bottom, transparent, ${member.hex}, transparent)`;
-    }
+    requestAnimationFrame(() => {
+        const bar = panel.querySelector('.kr-active-info-bar');
+        if (bar) {
+            bar.style.background = `linear-gradient(to bottom, transparent, ${member.hex}, transparent)`;
+        }
 
-    const propEl = panel.querySelector('.kr-info-prop');
-    if (propEl) propEl.textContent = cardProps[memberIndex % cardProps.length];
+        const propEl = panel.querySelector('.kr-info-prop');
+        if (propEl) propEl.textContent = cardProps[memberIndex % cardProps.length];
 
-    const nameEl = panel.querySelector('.kr-info-name');
-    if (nameEl) {
-        nameEl.textContent = member.name;
-        nameEl.style.color = member.hex;
-        nameEl.style.textShadow = `2px 2px 4px rgba(0,0,0,0.95), 0 0 14px ${member.hex}`;
-    }
+        const nameEl = panel.querySelector('.kr-info-name');
+        if (nameEl) {
+            nameEl.textContent = member.name;
+            nameEl.style.color = member.hex;
+            nameEl.style.textShadow = `2px 2px 4px rgba(0,0,0,0.95), 0 0 14px ${member.hex}`;
+        }
 
-    const roleEl = panel.querySelector('.kr-info-role');
-    if (roleEl) {
-        roleEl.innerHTML = member.role
-            ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 text-white uppercase tracking-wider"><i class="fa-solid fa-crown text-amber-300"></i> ${member.role}</span>`
-            : '';
-    }
+        const roleEl = panel.querySelector('.kr-info-role');
+        if (roleEl) {
+            roleEl.innerHTML = member.role
+                ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 text-white uppercase tracking-wider"><i class="fa-solid fa-crown text-amber-300"></i> ${member.role}</span>`
+                : '';
+        }
 
-    const uidEl = panel.querySelector('.kr-info-uid');
-    if (uidEl) uidEl.textContent = `❄️ UID: ${member.id}`;
+        const uidEl = panel.querySelector('.kr-info-uid');
+        if (uidEl) uidEl.textContent = `❄️ UID: ${member.id}`;
 
-    const descEl = panel.querySelector('.kr-info-desc');
-    if (descEl) descEl.textContent = `"${member.desc}"`;
-
-    const inner = panel.querySelector('.kr-info-inner');
-    if (inner) {
-        inner.classList.remove('kr-info-swap');
-        void inner.offsetWidth;
-        inner.classList.add('kr-info-swap');
-    }
+        const descEl = panel.querySelector('.kr-info-desc');
+        if (descEl) descEl.textContent = `"${member.desc}"`;
+    });
 }
 
 function buildCardsDeckSectionHtml(groupEntries, groupNumber, cardProps) {
     const panelId = `kr-info-panel-${groupNumber}`;
-    const slidesSource = (groupEntries.length >= 2 && groupEntries.length < 4)
-        ? groupEntries.concat(groupEntries)
-        : groupEntries;
+    // Nhân bản tối thiểu >= 8 slide để Swiper Cards Effect loop mượt không bị giật DOM
+    let slidesSource = groupEntries.slice();
+    if (slidesSource.length >= 2) {
+        while (slidesSource.length < 8) {
+            slidesSource = slidesSource.concat(groupEntries);
+        }
+    }
     const slidesHtml = slidesSource
         .map(entry => buildPortraitSlideHtml(entry.member, entry.index, cardProps, true))
         .join('');
@@ -697,7 +710,6 @@ function buildCardsDeckSectionHtml(groupEntries, groupNumber, cardProps) {
 
 function buildHorizontalSwipeSectionHtml(groupEntries, groupNumber, cardProps) {
     const panelId = `kr-info-panel-${groupNumber}`;
-    // Đảm bảo đủ slide để loop mượt mà không bị hở khoảng trống trên màn hình lớn
     let slidesSource = groupEntries.slice();
     if (slidesSource.length > 0) {
         while (slidesSource.length < 10) {
@@ -751,20 +763,32 @@ function initMemberCardSwipers() {
         const panelId = swiperEl.dataset.panelId;
         const sw = new Swiper(swiperEl, {
             effect: 'cards',
+            slidesPerView: 1,
             grabCursor: true,
-            loop: slideCount >= 2,
-            speed: 380,
+            loop: slideCount >= 4,
+            speed: 340,
             simulateTouch: true,
             threshold: 6,
+            touchAngle: 45,
+            watchSlidesProgress: true,
             cardsEffect: {
-                perSlideOffset: 9,
-                perSlideRotate: 3,
+                perSlideOffset: 8,
+                perSlideRotate: 2.5,
                 rotate: true,
                 slideShadows: false
             },
             on: {
                 init(swiper) {
                     syncSwiperActivePanel(swiper, panelId);
+                },
+                sliderMove() {
+                    setKrSwiping(true);
+                },
+                touchEnd() {
+                    setKrSwiping(false);
+                },
+                transitionEnd() {
+                    setKrSwiping(false);
                 },
                 slideChange(swiper) {
                     syncSwiperActivePanel(swiper, panelId);
@@ -786,27 +810,39 @@ function initMemberCardSwipers() {
         activeMemberSwipers.push(sw);
     });
 
-    // 2. Khởi tạo các nhóm Vuốt ngang vô tận (loop: true, centeredSlides, tự chạy nhẹ + vuốt tay mượt)
+    // 2. Khởi tạo các nhóm Vuốt ngang vô tận
     document.querySelectorAll('.kr-hscroll-swiper').forEach(swiperEl => {
         const slideCount = parseInt(swiperEl.dataset.slideCount || '0', 10);
         const panelId = swiperEl.dataset.panelId;
         const sw = new Swiper(swiperEl, {
             slidesPerView: 'auto',
             centeredSlides: true,
-            spaceBetween: 18,
-            loop: slideCount >= 3,
+            spaceBetween: 14,
+            loop: slideCount >= 4,
+            loopAdditionalSlides: 2,
             grabCursor: true,
-            speed: 500,
+            speed: 420,
             simulateTouch: true,
             threshold: 6,
+            touchAngle: 45,
+            watchSlidesProgress: true,
             autoplay: {
-                delay: 3200,
+                delay: 3600,
                 disableOnInteraction: false,
                 pauseOnMouseEnter: true
             },
             on: {
                 init(swiper) {
                     syncSwiperActivePanel(swiper, panelId);
+                },
+                sliderMove() {
+                    setKrSwiping(true);
+                },
+                touchEnd() {
+                    setKrSwiping(false);
+                },
+                transitionEnd() {
+                    setKrSwiping(false);
                 },
                 slideChange(swiper) {
                     syncSwiperActivePanel(swiper, panelId);
@@ -882,7 +918,7 @@ function initMasterAmbientLoop() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     const snowColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc'];
-    const flakeCount = isMobileDevice ? 24 : 45;
+    const flakeCount = isMobileDevice ? 14 : 42;
 
     class WinterSnowflake {
         constructor() {
@@ -925,8 +961,10 @@ function initMasterAmbientLoop() {
         }
     }
 
+    let mobileFrameSkip = 0;
     function masterTick() {
-        if (!document.hidden) {
+        mobileFrameSkip = (mobileFrameSkip + 1) & 1;
+        if (!document.hidden && !krIsSwiping && (!isMobileDevice || mobileFrameSkip === 0)) {
             const w = canvas.width;
             const h = canvas.height;
             const modalOpen = document.body.classList.contains('modal-open');
